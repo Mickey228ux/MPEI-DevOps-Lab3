@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moscow Events — Поиск ценовых отклонений от медианы жанра</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Анализ цен событий Москвы</h1>
+        <p class="subtitle">Поиск событий, цена билета на которые отличается от медианной цены своего жанра более чем на заданную сумму</p>
+      </div>
+      <div class="badge" id="datasetBadge">Загрузка данных...</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alertBox" class="alert hidden"></div>
+
+    <section class="card">
+      <form id="filterForm" class="filters-grid">
+        <div class="field field-wide">
+          <label for="thresholdInput">Минимальное отклонение от медианы жанра (₽)</label>
+          <div class="threshold-row">
+            <input type="number" id="thresholdInput" min="0" step="50" value="1000" required />
+            <div class="chips">
+              <button type="button" class="chip" data-threshold="500">500 ₽</button>
+              <button type="button" class="chip active" data-threshold="1000">1 000 ₽</button>
+              <button type="button" class="chip" data-threshold="2000">2 000 ₽</button>
+              <button type="button" class="chip" data-threshold="3000">3 000 ₽</button>
+              <button type="button" class="chip" data-threshold="5000">5 000 ₽</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="directionFilter">Направление отклонения</label>
+          <select id="directionFilter">
+            <option value="any">Любое (дороже или дешевле)</option>
+            <option value="above">Только дороже медианы</option>
+            <option value="below">Только дешевле медианы</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="genreFilter">Жанр</label>
+          <select id="genreFilter">
+            <option value="">Все жанры</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="districtFilter">Округ</label>
+          <select id="districtFilter">
+            <option value="">Все округа</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="statusFilter">Статус события</label>
+          <select id="statusFilter">
+            <option value="">Все статусы</option>
+            <option value="scheduled">scheduled</option>
+            <option value="cancelled">cancelled</option>
+            <option value="completed">completed</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="searchInput">Поиск (название, артист, площадка)</label>
+          <input type="text" id="searchInput" placeholder="Например: джаз, Лужники..." />
+        </div>
+
+        <div class="field">
+          <label for="sortSelect">Сортировка</label>
+          <select id="sortSelect">
+            <option value="abs_diff_desc">По величине отклонения (убыв.)</option>
+            <option value="diff_desc">Сначала самые дорогие относительно медианы</option>
+            <option value="diff_asc">Сначала самые дешёвые относительно медианы</option>
+            <option value="price_desc">По цене билета (убыв.)</option>
+            <option value="price_asc">По цене билета (возр.)</option>
+            <option value="date_asc">По дате (сначала ближайшие)</option>
+          </select>
+        </div>
+
+        <div class="field checkbox-field">
+          <label class="checkbox-label">
+            <input type="checkbox" id="includeFreeCheckbox" checked />
+            <span>Учитывать бесплатные события (0 ₽) при расчёте медианы</span>
+          </label>
+        </div>
+
+        <div class="actions-row">
+          <button type="submit" class="btn btn-primary" id="applyBtn">Найти события</button>
+          <button type="button" class="btn btn-secondary" id="resetBtn">Сбросить</button>
+          <button type="button" class="btn btn-secondary" id="exportCsvBtn" disabled>Экспорт в CSV</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Всего событий в базе</div>
+        <div class="kpi-value" id="kpiTotal">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Найдено с отклонением &gt; порога</div>
+        <div class="kpi-value accent" id="kpiMatched">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Максимальное отклонение</div>
+        <div class="kpi-value" id="kpiMaxDiff">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Затронуто жанров</div>
+        <div class="kpi-value" id="kpiGenres">—</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Медианные цены по жанрам</h2>
+        <span class="hint">Нажмите на жанр, чтобы отфильтровать таблицу событий</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Жанр</th>
+              <th class="num">Всего событий</th>
+              <th class="num">Мин. цена</th>
+              <th class="num">Медианная цена</th>
+              <th class="num">Макс. цена</th>
+              <th class="num">Отклоняются &gt; порога</th>
+            </tr>
+          </thead>
+          <tbody id="genreSummaryBody">
+            <tr><td colspan="6" class="empty-cell">Загрузка...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Найденные события</h2>
+        <div class="pagination">
+          <button type="button" class="btn btn-small" id="prevPageBtn" disabled>← Назад</button>
+          <span id="pageInfo" class="page-info">Страница 1 из 1</span>
+          <button type="button" class="btn btn-small" id="nextPageBtn" disabled>Вперёд →</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата (МСК)</th>
+              <th>Событие</th>
+              <th>Жанр</th>
+              <th>Площадка и округ</th>
+              <th>Статус</th>
+              <th class="num">Цена билета</th>
+              <th class="num">Медиана жанра</th>
+              <th class="num">Отклонение</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody">
+            <tr><td colspan="8" class="empty-cell">Загрузка...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
