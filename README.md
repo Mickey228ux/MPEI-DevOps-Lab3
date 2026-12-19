@@ -4,9 +4,9 @@
 
 ## Стек и архитектура
 
-- **База данных (`db`)**: `postgis/postgis:17-3.6-alpine`
-- **Бэкенд (`backend`)**: `ghcr.io/nelkor/moscow-events`
-- **Фронтенд (`frontend`)**: статическое веб-приложение (HTML/CSS/JS) под управлением `nginx:stable-alpine` с проксированием `/api/` на `backend:8000`.
+**База данных (`db`)**: `postgis/postgis:17-3.6-alpine`
+**Бэкенд (`backend`)**: `ghcr.io/nelkor/moscow-events`
+**Фронтенд (`frontend`)**: статическое веб-приложение (HTML/CSS/JS) под управлением `nginx:stable-alpine` с проксированием `/api/` на `backend:8000`.
 
 ## Запуск приложения
 
